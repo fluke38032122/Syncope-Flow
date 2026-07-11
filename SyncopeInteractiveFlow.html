@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESC 2018 Syncope — Interactive Flow</title>
+<style>
+  :root{
+    --page:#F3F7FC; --paper:#FFFFFF; --ink:#182A46; --ink2:#5B6E88;
+    --hair:#E4EBF3; --slate:#3A4A63;
+    --valbg:#EEF4FB; --valink:#17335A; --valbd:#D9E5F2;
+
+    --reflex:#059669; --reflex-bg:#E6F8F0; --reflex-ink:#065F46; --reflex-bd:#C4ECDA;
+    --oh:#E08600;     --oh-bg:#FEF3DF;     --oh-ink:#92580A;     --oh-bd:#F6DCA9;
+    --card:#E11D48;   --card-bg:#FDE7EC;   --card-ink:#9F1239;   --card-bd:#F7C6D1;
+    --epi:#7C3AED;    --epi-bg:#F1EAFC;    --epi-ink:#5B21B6;    --epi-bd:#DECBF7;
+    --pps:#0284C7;    --pps-bg:#E2F2FD;    --pps-ink:#075985;    --pps-bd:#BEE1F8;
+
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  html{-webkit-text-size-adjust:100%;}
+  body{margin:0;background:var(--page);color:var(--ink);font-family:var(--sans);
+    line-height:1.55;-webkit-font-smoothing:antialiased;}
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;text-align:left;}
+  :focus-visible{outline:3px solid #2563EB;outline-offset:2px;border-radius:8px;}
+
+  .app{min-height:100dvh;display:flex;flex-direction:column;padding:18px 14px 20px;max-width:1080px;margin:0 auto;}
+
+  /* ---------- Header ---------- */
+  .head{flex:none;margin-bottom:14px;}
+  .eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink2);margin:0 0 6px;}
+  h1{font-size:22px;line-height:1.15;letter-spacing:-.015em;margin:0 0 5px;font-weight:800;}
+  .sub{font-size:13px;color:var(--ink2);margin:0;}
+  .sub b{color:var(--ink);font-weight:600;}
+  .hint{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;
+    color:var(--slate);background:#fff;border:1px solid var(--hair);padding:5px 11px;border-radius:20px;}
+  .hint svg{width:14px;height:14px;}
+  .hrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px;align-items:center;}
+  .hbtn{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--slate);
+    background:#fff;border:1px solid var(--hair);padding:5px 11px;border-radius:20px;
+    transition:background .12s,border-color .12s,color .12s;}
+  .hbtn:hover{border-color:var(--slate);}
+  .hbtn.sel{background:var(--slate);color:#fff;border-color:var(--slate);}
+  .hbtn svg{width:14px;height:14px;}
+
+  /* ---------- Board (map + detail) ---------- */
+  .board{flex:1;min-height:0;display:flex;gap:18px;}
+  .map{flex:0 0 44%;display:flex;flex-direction:column;justify-content:center;gap:0;min-height:0;}
+
+  .conn{width:3px;height:20px;background:var(--hair);border-radius:3px;margin:0 auto;}
+  .conn.tall{height:26px;}
+
+  .jnode{width:100%;background:var(--paper);border:1px solid var(--hair);border-radius:14px;
+    padding:12px 15px;box-shadow:0 5px 16px -14px rgba(24,42,70,.4);transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease;}
+  .jnode:hover{transform:translateY(-1px);box-shadow:0 9px 20px -14px rgba(24,42,70,.5);}
+  .jnode.sel{border-color:var(--slate);box-shadow:0 0 0 2px var(--slate),0 9px 20px -14px rgba(24,42,70,.5);}
+  .jn-top{display:flex;align-items:center;gap:11px;}
+  .jn-num{font-family:var(--mono);font-size:12px;font-weight:700;color:#fff;background:var(--slate);
+    width:25px;height:25px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;}
+  .jn-title{font-size:14.5px;font-weight:800;}
+  .jn-note{font-size:11.5px;color:var(--ink2);margin-top:2px;}
+
+  .gate{width:100%;border:2px dashed var(--slate);border-radius:14px;background:#fff;padding:11px 15px;
+    text-align:center;transition:transform .12s ease,box-shadow .12s ease;}
+  .gate:hover{transform:translateY(-1px);}
+  .gate.sel{border-style:solid;box-shadow:0 0 0 2px var(--slate);}
+  .gate .glab{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--ink2);display:block;margin-bottom:3px;}
+  .gate .gq{font-size:14px;font-weight:800;}
+
+  .forklab{text-align:center;font-family:var(--mono);font-size:10px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink2);margin:14px 0 10px;}
+  .paths{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+  .path{border-radius:12px;padding:11px 13px;color:#fff;box-shadow:0 5px 14px -8px rgba(24,42,70,.55);
+    transition:transform .12s ease,box-shadow .12s ease;}
+  .path:hover{transform:translateY(-2px);box-shadow:0 10px 20px -8px rgba(24,42,70,.6);}
+  .path.sel{box-shadow:0 0 0 3px #fff,0 0 0 5px currentColor,0 10px 20px -8px rgba(24,42,70,.6);}
+  .path .pcode{font-family:var(--mono);font-size:10px;font-weight:800;letter-spacing:.06em;opacity:.85;}
+  .path .pname{font-size:14.5px;font-weight:800;line-height:1.15;margin-top:1px;}
+  .path .pnote{font-size:11px;opacity:.9;margin-top:2px;}
+  .path.wide{grid-column:1 / -1;}
+  .p-reflex{background:var(--reflex);} .p-oh{background:var(--oh);} .p-card{background:var(--card);}
+  .p-epi{background:var(--epi);} .p-pps{background:var(--pps);}
+
+  /* ---------- Detail panel ---------- */
+  .detail{flex:1;min-width:0;background:#fff;border:1px solid var(--hair);border-radius:18px;
+    overflow:auto;box-shadow:0 8px 26px -18px rgba(24,42,70,.4);}
+  .closeBtn{display:none;}
+
+  .pane{display:none;padding:18px;}
+  .pane.on{display:block;}
+
+  .pane-head{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+  .pane-tag{font-family:var(--mono);font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+    padding:4px 9px;border-radius:8px;color:#fff;}
+  .pane-head h2{margin:0;font-size:19px;font-weight:800;letter-spacing:-.01em;}
+  .pane-role{font-size:12.5px;margin:0 0 14px;font-weight:500;}
+
+  .test{background:#fff;border:1px solid var(--hair);border-radius:12px;padding:12px 14px;margin-bottom:10px;}
+  .test:last-child{margin-bottom:0;}
+  .test .tname{font-size:13.5px;font-weight:800;margin:0 0 6px;display:flex;align-items:center;gap:8px;}
+  .test .tname::before{content:"";width:8px;height:8px;border-radius:50%;flex:none;background:currentColor;}
+  .test ul{margin:0;padding:0;list-style:none;}
+  .test li{font-size:13px;color:var(--ink2);padding:3.5px 0 3.5px 16px;position:relative;line-height:1.55;}
+  .test li::before{content:"›";position:absolute;left:2px;top:2.5px;color:var(--ink);opacity:.45;font-weight:800;}
+  .test li b{color:var(--ink);font-weight:700;}
+
+  .val{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--valink);background:var(--valbg);
+    padding:1px 6px;border-radius:6px;white-space:nowrap;border:1px solid var(--valbd);}
+
+  .result{margin-top:12px;border-radius:12px;padding:12px 14px;font-size:13.5px;background:#fff;}
+  .result .rlabel{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    margin:0 0 5px;font-weight:800;}
+  .result p{margin:0;line-height:1.6;color:var(--ink);}
+  .result b{font-weight:800;}
+
+  .tx{margin-top:12px;border:2px solid var(--reflex);border-radius:12px;padding:13px 14px;background:#fff;}
+  .txlabel{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--reflex);font-weight:800;margin:0 0 9px;}
+  .tx ol{margin:0;padding-left:21px;}
+  .tx li{font-size:13px;padding:3px 0;line-height:1.55;color:var(--ink);}
+  .tx li b{font-weight:800;}
+
+  .foot{font-size:11px;color:var(--ink2);line-height:1.6;margin:14px 2px 0;}
+  .foot b{color:var(--ink);}
+
+  /* glossary pane */
+  #pane-abbr{background:#F7FAFD;border-radius:18px;}
+  #pane-abbr .pane-tag{background:var(--slate);}
+  .gcat{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--slate);font-weight:700;margin:16px 0 9px;padding-bottom:6px;border-bottom:1px solid var(--hair);}
+  .gcat:first-of-type{margin-top:0;}
+  .glist{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px;margin:0;}
+  .gitem{display:flex;gap:9px;align-items:baseline;padding:3px 0;margin:0;}
+  .gitem dt{font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--valink);
+    background:var(--valbg);border:1px solid var(--valbd);padding:1px 7px;border-radius:5px;
+    white-space:nowrap;flex:none;}
+  .gitem dd{margin:0;font-size:12.5px;color:var(--ink2);line-height:1.45;}
+
+  /* sub-note (PE breakdown) */
+  .subnote{margin:9px 0 1px;padding:10px 12px;background:#EDF2F8;border-left:3px solid var(--slate);border-radius:0 9px 9px 0;}
+  .subhead{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--slate);font-weight:700;margin-bottom:7px;}
+  .sublist{margin:0;padding:0;list-style:none;}
+  .sublist li{font-size:12.5px;color:var(--ink2);padding:3px 0 3px 15px;position:relative;line-height:1.5;}
+  .sublist li::before{content:"–";position:absolute;left:2px;top:3px;color:var(--slate);font-weight:700;}
+  .sublist li b{color:var(--ink);font-weight:700;}
+
+  /* drill-down buttons + back link */
+  .drill{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+  .drillbtn{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--slate);
+    background:#fff;border:1px solid var(--hair);border-radius:11px;padding:9px 13px;
+    box-shadow:0 3px 10px -9px rgba(24,42,70,.4);transition:border-color .12s,transform .12s;}
+  .drillbtn:hover{border-color:var(--slate);transform:translateY(-1px);}
+  .drillbtn svg{width:15px;height:15px;flex:none;}
+  .drillbtn .arrowr{margin-left:1px;opacity:.5;font-weight:800;}
+  .backlink{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--slate);
+    background:#EDF2F8;border:1px solid var(--hair);border-radius:20px;padding:5px 12px;margin-bottom:13px;
+    transition:background .12s;}
+  .backlink:hover{background:#E1EAF3;}
+  .backlink svg{width:13px;height:13px;}
+  .flag{display:inline-block;font-size:11px;font-weight:800;color:var(--card);}
+  .flaglist{margin:2px 0 0;padding:0;list-style:none;}
+  .flaglist li{font-size:13px;color:var(--ink);padding:4px 0 4px 17px;position:relative;line-height:1.5;}
+  .flaglist li::before{content:"›";position:absolute;left:3px;top:4px;color:var(--card);font-weight:800;}
+  .flaglist li b{font-weight:800;}
+
+  /* pane theming */
+  #pane-overview{background:#F7FAFD;border-radius:18px;} #pane-overview .pane-tag{background:var(--slate);} #pane-overview .test .tname{color:var(--slate);} #pane-overview .result{border:1px solid var(--hair);} #pane-overview .result .rlabel{color:var(--slate);}
+  #pane-history,#pane-pe{background:#F7FAFD;border-radius:18px;} #pane-history .pane-tag,#pane-pe .pane-tag{background:var(--slate);} #pane-history .test .tname,#pane-pe .test .tname{color:var(--slate);} #pane-history .result,#pane-pe .result{border:1px solid var(--hair);} #pane-history .result .rlabel,#pane-pe .result .rlabel{color:var(--slate);}
+  #pane-reflex{background:var(--reflex-bg);border-radius:18px;} #pane-reflex .pane-tag{background:var(--reflex);} #pane-reflex .pane-role{color:var(--reflex-ink);} #pane-reflex .test .tname{color:var(--reflex);} #pane-reflex .result{border:1px solid var(--reflex-bd);} #pane-reflex .result .rlabel{color:var(--reflex);}
+  #pane-oh{background:var(--oh-bg);border-radius:18px;} #pane-oh .pane-tag{background:var(--oh);} #pane-oh .pane-role{color:var(--oh-ink);} #pane-oh .test .tname{color:var(--oh);} #pane-oh .result{border:1px solid var(--oh-bd);} #pane-oh .result .rlabel{color:var(--oh);}
+  #pane-card{background:var(--card-bg);border-radius:18px;} #pane-card .pane-tag{background:var(--card);} #pane-card .pane-role{color:var(--card-ink);} #pane-card .test .tname{color:var(--card);} #pane-card .result{border:1px solid var(--card-bd);} #pane-card .result .rlabel{color:var(--card);}
+  #pane-epi{background:var(--epi-bg);border-radius:18px;} #pane-epi .pane-tag{background:var(--epi);} #pane-epi .pane-role{color:var(--epi-ink);} #pane-epi .test .tname{color:var(--epi);} #pane-epi .result{border:1px solid var(--epi-bd);} #pane-epi .result .rlabel{color:var(--epi);}
+  #pane-pps{background:var(--pps-bg);border-radius:18px;} #pane-pps .pane-tag{background:var(--pps);} #pane-pps .pane-role{color:var(--pps-ink);} #pane-pps .test .tname{color:var(--pps);} #pane-pps .result{border:1px solid var(--pps-bd);} #pane-pps .result .rlabel{color:var(--pps);}
+
+  #backdrop{display:none;}
+
+  /* ---------- MOBILE: detail becomes a bottom drawer ---------- */
+  @media (max-width:860px){
+    .app{padding:16px 12px 16px;}
+    h1{font-size:20px;}
+    .board{display:block;}
+    .map{flex:none;gap:0;}
+    .paths{grid-template-columns:1fr 1fr;}
+    .detail{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:84dvh;border-radius:20px 20px 0 0;
+      transform:translateY(103%);transition:transform .28s cubic-bezier(.22,.61,.36,1);z-index:60;
+      box-shadow:0 -12px 40px -12px rgba(24,42,70,.4);}
+    body.drawer-open .detail{transform:translateY(0);}
+    .closeBtn{display:flex;align-items:center;gap:7px;position:sticky;top:0;width:100%;
+      background:#fff;border-bottom:1px solid var(--hair);padding:12px 16px;font-size:13px;font-weight:800;
+      color:var(--slate);z-index:2;border-radius:20px 20px 0 0;}
+    .closeBtn .grab{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:38px;height:4px;
+      border-radius:4px;background:var(--hair);}
+    .closeBtn svg{width:16px;height:16px;margin-left:auto;}
+    #backdrop{display:block;position:fixed;inset:0;background:rgba(24,42,70,.42);opacity:0;
+      pointer-events:none;transition:opacity .28s ease;z-index:55;}
+    body.drawer-open #backdrop{opacity:1;pointer-events:auto;}
+    .foot{margin-bottom:4px;}
+  }
+  @media (max-width:380px){ .paths{grid-template-columns:1fr;} .path.wide{grid-column:auto;} }
+
+  @media (max-width:860px){ .glist{grid-template-columns:1fr;} }
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== HEADER ===== -->
+  <header class="head">
+    <p class="eyebrow">ESC Guidelines · Eur Heart J 2018;39:e43–e80</p>
+    <h1>Syncope — Interactive Diagnostic Flow</h1>
+    <p class="sub">อ่านจบในแผ่นเดียว — <b>แตะโหนด</b>เพื่อดูเกณฑ์ &amp; การรักษาของแต่ละเส้นทาง</p>
+    <div class="hrow">
+      <span class="hint" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3 3 0 1 1 6 0c0 2-3 3-3 5"/><path d="M12 19h.01"/></svg>
+        แตะกล่องใดก็ได้เพื่อเปิดรายละเอียด
+      </span>
+      <button class="hbtn" data-target="abbr" aria-pressed="false" aria-label="Show abbreviations">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg>
+        คำย่อ · Abbreviations
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== BOARD ===== -->
+  <div class="board">
+
+    <!-- MAP -->
+    <div class="map">
+      <button class="jnode jn-step sel" data-target="overview" aria-pressed="true">
+        <div class="jn-top">
+          <span class="jn-num">1</span>
+          <div><div class="jn-title">Initial evaluation</div><div class="jn-note">History + PE + ECG · accuracy ~91%</div></div>
+        </div>
+      </button>
+
+      <div class="conn"></div>
+
+      <button class="gate" data-target="overview" aria-pressed="false">
+        <span class="glab">Decision</span>
+        <span class="gq">True TLOC? · 4 criteria</span>
+      </button>
+
+      <div class="conn"></div>
+
+      <button class="jnode jn-step" data-target="overview" aria-pressed="false">
+        <div class="jn-top">
+          <span class="jn-num">2</span>
+          <div><div class="jn-title">Categorise by clues</div><div class="jn-note">match presentation → targeted test</div></div>
+        </div>
+      </button>
+
+      <p class="forklab">↓ most likely cause</p>
+
+      <div class="paths">
+        <button class="path p-reflex jnode-path" data-target="reflex" aria-pressed="false">
+          <span class="pcode">PATH A</span><div class="pname">Reflex</div><div class="pnote">most common</div>
+        </button>
+        <button class="path p-oh" data-target="oh" aria-pressed="false">
+          <span class="pcode">PATH B</span><div class="pname">Orthostatic</div><div class="pnote">on standing</div>
+        </button>
+        <button class="path p-card" data-target="card" aria-pressed="false">
+          <span class="pcode">PATH C</span><div class="pname">Cardiac</div><div class="pnote">highest risk</div>
+        </button>
+        <button class="path p-epi" data-target="epi" aria-pressed="false">
+          <span class="pcode">PATH D</span><div class="pname">Epileptic</div><div class="pnote">seizure</div>
+        </button>
+        <button class="path p-pps wide" data-target="pps" aria-pressed="false">
+          <span class="pcode">PATH E</span><div class="pname">Psychogenic</div><div class="pnote">PPS / PNES · looks like syncope, isn't</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- DETAIL PANEL -->
+    <div class="detail" id="detail" role="region" aria-label="Details">
+      <button class="closeBtn" id="closeBtn" aria-label="Close details">
+        <span class="grab"></span>
+        Tap to explore · close
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+
+      <!-- OVERVIEW -->
+      <section class="pane on" id="pane-overview">
+        <div class="pane-head"><span class="pane-tag">Start here</span><h2>Evaluate &amp; triage</h2></div>
+        <p class="pane-role" style="color:var(--ink2)">The first three steps of every syncope work-up — then pick a coloured path.</p>
+
+        <div class="test">
+          <p class="tname">1 · Initial evaluation</p>
+          <ul>
+            <li><b>History</b> (patient + eyewitness) is the primary diagnostic test</li>
+            <li>Add <b>physical exam + ECG</b> — the full initial evaluation (history + exam + ECG) reaches <span class="val">~91%</span> diagnostic accuracy vs. follow-up</li>
+            <li>Screen clues: triggers, onset, during &amp; after attack, antecedent disorders</li>
+          </ul>
+          <div class="drill">
+            <button class="drillbtn" data-target="history" aria-label="Open history checklist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4V3h6v1M9 9h6M9 13h6M9 17h4"/></svg>
+              History checklist <span class="arrowr">→</span>
+            </button>
+            <button class="drillbtn" data-target="pe" aria-label="Open physical exam">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 3 9 2-4h5"/></svg>
+              Physical exam <span class="arrowr">→</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="test">
+          <p class="tname">2 · Is it true TLOC? (all 4 required)</p>
+          <ul>
+            <li>Short duration <span class="val">&lt;5 min</span> · abnormal motor control · loss of responsiveness · amnesia</li>
+            <li><b>All present</b> → TLOC confirmed, categorise the cause</li>
+            <li><b>Any absent</b> → not TLOC (fall, metabolic, intoxication, coma…)</li>
+          </ul>
+        </div>
+
+        <div class="test">
+          <p class="tname">3 · Categorise by clues</p>
+          <ul>
+            <li><b>Reflex</b> is the most frequent cause at all ages</li>
+            <li><b>Cardiac</b> is second — and carries the highest risk of death</li>
+          </ul>
+        </div>
+
+        <div class="result">
+          <p class="rlabel">Next</p>
+          <p>แตะเส้นทางสี <b>A–E</b> ทางซ้ายเพื่อดู test, เกณฑ์วินิจฉัย และการรักษาของสาเหตุนั้น</p>
+        </div>
+      </section>
+
+      <!-- HISTORY CHECKLIST -->
+      <section class="pane" id="pane-history">
+        <button class="backlink" data-target="overview" aria-label="Back to evaluation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+          Evaluate &amp; triage
+        </button>
+        <div class="pane-head"><span class="pane-tag">Step 1 · History</span><h2>History checklist</h2></div>
+        <p class="pane-role" style="color:var(--ink2)">3 jobs: confirm TLOC · separate syncope from seizure / PPS · point to subtype + risk. Ask along the event timeline.</p>
+
+        <div class="result" style="background:var(--card-bg);border-color:var(--card-bd);">
+          <p class="rlabel" style="color:var(--card)">⚠ Red flags → urgent / cardiac workup</p>
+          <ul class="flaglist">
+            <li>Exertional or <b>supine</b> syncope</li>
+            <li><b>Palpitations first</b></li>
+            <li><b>No prodrome</b> (sudden drop)</li>
+            <li>Family sudden death <span class="val">&lt;40 y</span></li>
+            <li>Known structural heart disease</li>
+            <li>Abnormal ECG</li>
+            <li>Thunderclap headache → subarachnoid haemorrhage</li>
+          </ul>
+        </div>
+
+        <div class="test">
+          <p class="tname">① Triggers (before the attack)</p>
+          <ul>
+            <li><b>Standing</b> only → OH / orthostatic VVS · first steps on standing → initial / classical OH</li>
+            <li><b>Supine or sitting</b> → suspect arrhythmia</li>
+            <li>Micturition, defaecation, cough, swallow, post-exercise → <b>situational</b> reflex</li>
+            <li>During / after meals <span class="val">≤15 min</span> → postprandial hypotension (elderly / autonomic failure)</li>
+            <li>Head turning, tight collar, shaving → carotid sinus syncope</li>
+            <li>Fear, pain, blood draw, hot crowded place → classical VVS</li>
+            <li><b>On exertion → cardiac</b> (structural, AV block, LQTS, CPVT) <span class="flag">⚠</span></li>
+            <li>Sudden noise / alarm / strong emotion → LQTS, CPVT</li>
+            <li>Sleep, flashing lights, sleep deprivation → epilepsy</li>
+          </ul>
+        </div>
+
+        <div class="test">
+          <p class="tname">② At onset (prodrome)</p>
+          <ul>
+            <li>Nausea, sweating, pallor, warmth → <b>reflex</b> (autonomic activation)</li>
+            <li>Blurred / tunnel vision, sounds distant → cerebral hypoperfusion (any syncope)</li>
+            <li>Coat-hanger neck / shoulder pain → classical OH (autonomic failure)</li>
+            <li><b>Palpitations first → arrhythmia</b> <span class="flag">⚠</span></li>
+            <li>Aura (rising epigastric sensation, déjà-vu, odd smell / taste), ictal cry → epilepsy</li>
+            <li><b>No prodrome, sudden drop → cardiac / injury risk</b> <span class="flag">⚠</span></li>
+          </ul>
+        </div>
+
+        <div class="test">
+          <p class="tname">③ During — eyewitness (best syncope vs seizure test)</p>
+          <ul>
+            <li>Duration <span class="val">&lt;30 s</span> → syncope · <span class="val">&gt;1 min</span> → seizure · <span class="val">&gt;5 min</span> → PPS / PNES</li>
+            <li>Few (~10) <b>asymmetric</b> jerks starting <b>after</b> LOC (~20 s) → syncope</li>
+            <li>Many (20–100) <b>synchronous</b> jerks starting <b>with</b> LOC → seizure</li>
+            <li>Pelvic thrusting, waxing–waning, eyes closed → PPS / PNES</li>
+            <li>Pallor → syncope · cyanosis → seizure / cardiac</li>
+          </ul>
+        </div>
+
+        <div class="test">
+          <p class="tname">④ After recovery</p>
+          <ul>
+            <li>Rapid, clear recovery (brief 5–10 s disorientation ok) → syncope</li>
+            <li>Prolonged confusion for minutes → seizure</li>
+            <li>Aching muscles, <b>lateral</b> tongue bite → seizure</li>
+            <li><b>Chest pain → cardiac ischaemia</b> <span class="flag">⚠</span></li>
+          </ul>
+        </div>
+
+        <div class="test">
+          <p class="tname">⑤ Background / antecedents</p>
+          <ul>
+            <li><b>Structural / ischaemic heart disease, reduced ejection fraction → highest risk</b> <span class="flag">⚠</span></li>
+            <li><b>Family sudden death &lt;40 y</b> → inherited arrhythmia / cardiomyopathy / aortic dissection <span class="flag">⚠</span></li>
+            <li>New / changed drugs (antihypertensive, diuretic, QT-prolonging, antidepressant / antipsychotic) → OH, drug arrhythmia</li>
+            <li>Parkinsonism, diabetes, years of impotence / bladder problems → autonomic failure / OH</li>
+            <li>VVS before age 35, family VVS, familiar VVS pattern → VVS very likely</li>
+            <li>Prior epilepsy / psychiatric history / traumatizing events → epilepsy / PPS / PNES</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- PHYSICAL EXAM -->
+      <section class="pane" id="pane-pe">
+        <button class="backlink" data-target="overview" aria-label="Back to evaluation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+          Evaluate &amp; triage
+        </button>
+        <div class="pane-head"><span class="pane-tag">Step 1 · Exam</span><h2>Physical exam</h2></div>
+        <p class="pane-role" style="color:var(--ink2)">Targeted at the two things exam can catch: <b>OH</b> and <b>structural / cardiac disease</b>.</p>
+
+        <div class="test">
+          <p class="tname">What to check</p>
+          <ul>
+            <li><b>Orthostatic BP</b> — supine, then standing at <span class="val">1 &amp; 3 min</span> (detects classical OH) · the key maneuver</li>
+            <li><b>Cardiac auscultation</b> — murmur of AS / HCM, signs of heart failure</li>
+            <li><b>BP both arms + peripheral pulses</b> — if aortic / subclavian steal suspected</li>
+            <li><b>Focused neuro exam</b> — focal deficit, parkinsonism / autonomic-failure signs</li>
+            <li><b>General + trauma survey</b> — fall injuries, pallor, volume status</li>
+            <li><b>Carotid sinus massage</b> (age &gt;40, if reflex suspected) → see <b>Path A</b></li>
+          </ul>
+        </div>
+
+        <div class="result">
+          <p class="rlabel">Weighting</p>
+          <p>History + exam + ECG together ≈ <span class="val">~91%</span> accuracy. Exam mainly <b>confirms / refines</b> — history still carries most of the diagnostic weight.</p>
+        </div>
+      </section>
+
+      <!-- ABBREVIATIONS -->
+      <section class="pane" id="pane-abbr">
+        <div class="pane-head"><span class="pane-tag">Reference</span><h2>Abbreviations · คำย่อ</h2></div>
+        <p class="pane-role" style="color:var(--ink2)">คำย่อทั้งหมดที่ปรากฏในผังนี้</p>
+
+        <div class="gcat">Syncope &amp; consciousness</div>
+        <dl class="glist">
+          <div class="gitem"><dt>TLOC</dt><dd>transient loss of consciousness</dd></div>
+          <div class="gitem"><dt>LOC</dt><dd>loss of consciousness</dd></div>
+          <div class="gitem"><dt>VVS</dt><dd>vasovagal syncope</dd></div>
+          <div class="gitem"><dt>OH</dt><dd>orthostatic hypotension</dd></div>
+          <div class="gitem"><dt>POTS</dt><dd>postural orthostatic tachycardia syndrome</dd></div>
+          <div class="gitem"><dt>PPS</dt><dd>psychogenic pseudosyncope</dd></div>
+          <div class="gitem"><dt>PNES</dt><dd>psychogenic non-epileptic seizures</dd></div>
+        </dl>
+
+        <div class="gcat">Vital signs</div>
+        <dl class="glist">
+          <div class="gitem"><dt>BP</dt><dd>blood pressure</dd></div>
+          <div class="gitem"><dt>SBP</dt><dd>systolic blood pressure</dd></div>
+          <div class="gitem"><dt>DBP</dt><dd>diastolic blood pressure</dd></div>
+          <div class="gitem"><dt>HR</dt><dd>heart rate</dd></div>
+          <div class="gitem"><dt>bpm</dt><dd>beats per minute</dd></div>
+        </dl>
+
+        <div class="gcat">Carotid sinus massage</div>
+        <dl class="glist">
+          <div class="gitem"><dt>CSM</dt><dd>carotid sinus massage</dd></div>
+          <div class="gitem"><dt>CSH</dt><dd>carotid sinus hypersensitivity</dd></div>
+          <div class="gitem"><dt>CSS</dt><dd>carotid sinus syncope</dd></div>
+          <div class="gitem"><dt>CI</dt><dd>cardioinhibitory (form)</dd></div>
+          <div class="gitem"><dt>VD</dt><dd>vasodepressor (form)</dd></div>
+        </dl>
+
+        <div class="gcat">Cardiac &amp; arrhythmia</div>
+        <dl class="glist">
+          <div class="gitem"><dt>ILR</dt><dd>implantable loop recorder</dd></div>
+          <div class="gitem"><dt>AV block</dt><dd>atrioventricular block</dd></div>
+          <div class="gitem"><dt>SVT</dt><dd>supraventricular tachycardia</dd></div>
+          <div class="gitem"><dt>VT</dt><dd>ventricular tachycardia</dd></div>
+          <div class="gitem"><dt>AF</dt><dd>atrial fibrillation</dd></div>
+          <div class="gitem"><dt>ICD</dt><dd>implantable cardioverter-defibrillator</dd></div>
+          <div class="gitem"><dt>SHD</dt><dd>structural heart disease</dd></div>
+          <div class="gitem"><dt>AS</dt><dd>aortic stenosis</dd></div>
+          <div class="gitem"><dt>HCM</dt><dd>hypertrophic cardiomyopathy</dd></div>
+          <div class="gitem"><dt>LQTS</dt><dd>long QT syndrome</dd></div>
+          <div class="gitem"><dt>CPVT</dt><dd>catecholaminergic polymorphic VT</dd></div>
+          <div class="gitem"><dt>EP</dt><dd>electrophysiology</dd></div>
+        </dl>
+
+        <div class="gcat">Tests &amp; procedures</div>
+        <dl class="glist">
+          <div class="gitem"><dt>ECG</dt><dd>electrocardiogram</dd></div>
+          <div class="gitem"><dt>EEG</dt><dd>electroencephalogram</dd></div>
+          <div class="gitem"><dt>ABPM</dt><dd>ambulatory blood pressure monitoring</dd></div>
+          <div class="gitem"><dt>E/I</dt><dd>expiratory/inspiratory index (HR variability)</dd></div>
+          <div class="gitem"><dt>PE</dt><dd>physical examination</dd></div>
+          <div class="gitem"><dt>IV</dt><dd>intravenous</dd></div>
+        </dl>
+      </section>
+
+      <!-- REFLEX -->
+      <section class="pane" id="pane-reflex">
+        <div class="pane-head"><span class="pane-tag">Path A</span><h2>Reflex syncope</h2></div>
+        <p class="pane-role">Situational / emotional / prolonged standing · prodrome of nausea, sweating, pallor</p>
+
+        <div class="test">
+          <p class="tname">Carotid sinus massage (CSM)</p>
+          <ul>
+            <li><b>CSH</b> = asystole <span class="val">≥3 s</span> and/or SBP fall <span class="val">&gt;50 mmHg</span></li>
+            <li><b>CSS</b> = spontaneous symptoms reproduced during that response</li>
+            <li>Baseline asystole ≥3 s → repeat with IV atropine: symptoms gone = <b>cardioinhibitory</b>, persist = <b>mixed</b>; no baseline asystole = <b>vasodepressor</b></li>
+          </ul>
+        </div>
+        <div class="test">
+          <p class="tname">Tilt table test</p>
+          <ul>
+            <li>Reflex pattern = <b>latency</b> after tilt-up, a <b>convex</b> BP fall, then a decrease in HR</li>
+            <li>SBP <span class="val">&lt;90 mmHg</span> → impending syncope · <span class="val">&lt;60 mmHg</span> → syncope</li>
+          </ul>
+        </div>
+        <div class="tx">
+          <p class="txlabel">Treatment · Section 9</p>
+          <ol>
+            <li><b>Educate &amp; reassure</b> — recognise prodrome, lie down early</li>
+            <li><b>Fluids</b> <span class="val">~2 L/day</span> + liberal <b>salt</b> (unless contraindicated)</li>
+            <li><b>Counter-pressure manoeuvres</b> — leg crossing, hand grip, arm tensing at first warning</li>
+            <li>Rarely: volume-/BP-raising drugs</li>
+            <li><b>Pacemaker</b> = last resort, only if a cardioinhibitory reflex is documented</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- OH -->
+      <section class="pane" id="pane-oh">
+        <div class="pane-head"><span class="pane-tag">Path B</span><h2>Orthostatic hypotension</h2></div>
+        <p class="pane-role">Symptoms on standing, relieved by sitting/lying · worse in morning, heat, after meals</p>
+
+        <div class="test">
+          <p class="tname">Standing / tilt test — classify the drop</p>
+          <ul>
+            <li><b>Classical OH:</b> sustained SBP ↓<span class="val">≥20</span> / DBP ↓<span class="val">≥10 mmHg</span>, or SBP <span class="val">&lt;90</span>, within <span class="val">3 min</span> (concave, no latency)</li>
+            <li><b>Initial OH:</b> SBP ↓<span class="val">&gt;40</span> and/or DBP ↓<span class="val">&gt;20 mmHg</span> within <span class="val">15 s</span>, recovers &lt;40 s</li>
+            <li><b>Delayed OH:</b> OH occurring <b>beyond 3 min</b> of standing/tilt</li>
+            <li><b>POTS:</b> HR ↑<span class="val">&gt;30 bpm</span> (or &gt;120) within <span class="val">10 min</span>, <b>no OH</b> · age 12–19: ↑<span class="val">&gt;40 bpm</span></li>
+          </ul>
+        </div>
+        <div class="test">
+          <p class="tname">Autonomic function tests (if failure suspected)</p>
+          <ul>
+            <li><b>Valsalva:</b> abnormal = no phase-II HR rise + delayed phase-IV BP recovery</li>
+            <li><b>Deep breathing:</b> normal E/I <span class="val">≥15 bpm</span> (age &gt;50); blunted = failure</li>
+            <li><b>24 h ABPM:</b> non-dipping / reverse-dipping in autonomic failure</li>
+          </ul>
+        </div>
+        <div class="result">
+          <p class="rlabel">Outcome</p>
+          <p><b>OH / autonomic failure</b> → manage cause &amp; triggers (this appendix classifies OH but does not detail its drug therapy).</p>
+        </div>
+      </section>
+
+      <!-- CARDIAC -->
+      <section class="pane" id="pane-card">
+        <div class="pane-head"><span class="pane-tag">Path C</span><h2>Cardiac syncope</h2></div>
+        <p class="pane-role">Structural heart disease, exertional / supine syncope, palpitations, family sudden death &lt;40 y</p>
+
+        <div class="test">
+          <p class="tname">Implantable loop recorder — ECG at time of syncope</p>
+          <ul>
+            <li><b>Type 1 asystole</b> <span class="val">R-R ≥3 s</span>: 1A sinus arrest / 1B brady+AV block = <b>probably reflex</b>; 1C sudden AV block = <b>intrinsic/idiopathic</b></li>
+            <li><b>Type 2 bradycardia:</b> HR ↓<span class="val">&gt;30%</span> or <span class="val">&lt;40 bpm</span> for &gt;10 s = probably reflex</li>
+            <li><b>Type 3</b> no/slight HR change = <b>uncertain</b></li>
+            <li><b>Type 4 tachycardia:</b> 4B AF · 4C SVT · 4D VT = <b>cardiac arrhythmia</b></li>
+          </ul>
+        </div>
+        <div class="result">
+          <p class="rlabel">Outcome</p>
+          <p><b>Correct the underlying disease</b> (pacing, ablation, ICD, treat structural cause) → cardiology / EP referral.</p>
+        </div>
+      </section>
+
+      <!-- EPILEPSY -->
+      <section class="pane" id="pane-epi">
+        <div class="pane-head"><span class="pane-tag">Path D</span><h2>Epileptic seizure</h2></div>
+        <p class="pane-role">Distinguish from syncope by semiology, not by the mere presence of movements</p>
+
+        <div class="test">
+          <p class="tname">Clues favouring seizure over syncope</p>
+          <ul>
+            <li>Many <span class="val">(20–100)</span> synchronous movements starting <b>at</b> onset of LOC</li>
+            <li>LOC <span class="val">&gt;1 min</span> · lateral tongue bite · post-ictal confusion for minutes</li>
+            <li>Aura (rising abdominal sensation, déjà-vu) · head turning · ictal cry</li>
+          </ul>
+        </div>
+        <div class="result">
+          <p class="rlabel">Outcome</p>
+          <p><b>Neurology referral / EEG workup.</b></p>
+        </div>
+      </section>
+
+      <!-- PPS -->
+      <section class="pane" id="pane-pps">
+        <div class="pane-head"><span class="pane-tag">Path E</span><h2>Psychogenic (PPS / PNES)</h2></div>
+        <p class="pane-role">Apparent LOC with normal brain perfusion — looks like syncope but isn't</p>
+
+        <div class="test">
+          <p class="tname">Clues favouring PPS</p>
+          <ul>
+            <li>Eyes <b>closed</b> during the attack · apparent LOC lasting <span class="val">10–30 min</span></li>
+            <li>Tilt test: <b>no</b> true fall in BP or HR (often both rise before the event)</li>
+            <li>Waxing/waning movements, eye fluttering</li>
+          </ul>
+        </div>
+        <div class="result">
+          <p class="rlabel">Outcome</p>
+          <p><b>Explain the diagnosis</b> (not an emergency, not faked) → cognitive behavioural therapy if spells persist.</p>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <p class="foot"><b>Educational summary — not the official ESC document.</b><br>
+    Adapted from Brignole M, et&nbsp;al. 2018 ESC Guidelines for the diagnosis and management of syncope · Eur Heart J 2018;39:e43–e80</p>
+</div>
+
+<div id="backdrop"></div>
+
+<script>
+(function(){
+  var body = document.body;
+  var nodes = Array.prototype.slice.call(document.querySelectorAll('[data-target]'));
+  var panes = Array.prototype.slice.call(document.querySelectorAll('.pane'));
+  var detail = document.getElementById('detail');
+
+  function setActive(id, el){
+    panes.forEach(function(p){ p.classList.toggle('on', p.id === 'pane-' + id); });
+    nodes.forEach(function(n){
+      var sel = (n === el);
+      n.classList.toggle('sel', sel);
+      n.setAttribute('aria-pressed', sel ? 'true' : 'false');
+    });
+    if(detail) detail.scrollTop = 0;
+  }
+  function openDrawer(){ body.classList.add('drawer-open'); }
+  function closeDrawer(){ body.classList.remove('drawer-open'); }
+
+  nodes.forEach(function(n){
+    n.addEventListener('click', function(){
+      setActive(n.getAttribute('data-target'), n);
+      openDrawer();
+    });
+  });
+
+  var bd = document.getElementById('backdrop');
+  if(bd) bd.addEventListener('click', closeDrawer);
+  var cb = document.getElementById('closeBtn');
+  if(cb) cb.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeDrawer(); });
+
+  // default: overview active, drawer closed (map shown first on mobile)
+  setActive('overview', document.querySelector('[data-target="overview"]'));
+})();
+</script>
+</body>
+</html>
